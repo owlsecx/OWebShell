@@ -31,7 +31,7 @@ OWebShell is an offline web-shell and malicious-code detection tool that scans w
 - Entropy scoring to surface packed or encoded payloads
 - Recursive directory walking with file-type filtering
 - Clear risk reporting with per-file findings and structured export
-- Offline, non-executing analysis with a --self-test mode
+- Offline, non-executing analysis with a built-in --demo self-test
 
 ---
 
@@ -44,10 +44,20 @@ OWebShell is an offline web-shell and malicious-code detection tool that scans w
 
 ## 🚀 Usage
 
-
 ```bash
-./OWebShell
-./OWebShell --self-test
+./OWebShell --path /var/www/html
+./OWebShell -p /var/www -q
+./OWebShell -p site/ --packs signatures,sinks
+./OWebShell -p site/ --packs -heuristics
+./OWebShell -p site/ --min-severity medium --fail-on high
+./OWebShell -p site/ --format sarif -o owebshell.sarif
+./OWebShell -p site/ --format md -o report.md
+./OWebShell -p site/ --allowlist known-good.json
+./OWebShell -p site/ --make-allowlist known-good.json
+./OWebShell -p site/ --save-baseline
+./OWebShell -p site/ --diff ~/OWebShell/baselines/x.json --fail-on-regression
+./OWebShell --list-rules
+./OWebShell --demo
 ./OWebShell --help
 ```
 
