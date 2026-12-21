@@ -1,0 +1,13 @@
+#!/usr/bin/env xdg-open
+
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OWebShell
+Comment=Offline web shell & backdoor detector for web roots (PHP/ASP/ASPX/JSP/Perl/Python)
+Exec=OWebShell
+Icon=/usr/share/icons/Owl.png
+Terminal=true
+Categories=OForensics;
+Keywords=OWebShell;owlsec;security;forensics;webshell;backdoor;php;malware;
+StartupNotify=true

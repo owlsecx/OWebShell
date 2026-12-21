@@ -1,103 +1,102 @@
-# 🦉 OWebShell
+<h1 align="center">🦉 OWebShell</h1>
+
+<p align="center"><b>Web Shell & Backdoor Detector</b><br/>
+signatures · sinks · obfuscation · uploaders · entropy · islands · score · grade · baseline · SARIF</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Linux-0a0c10?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Category-OForensics-blue?style=flat-square"/>
-  <img src="https://img.shields.io/badge/License-Source_by_2027-red?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Part%20of-OwlSec%20Toolkit-7b5ea7?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Version-1.0-cyan?style=flat-square"/>
+  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Category-OForensics-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/License-GPL--3.0-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Python-3.8%2B-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Version-1.0-0a0a0a?style=flat-square&labelColor=b30000"/>
 </p>
 
-> **OWebShell** — Web Shell & Backdoor Detector
+<p align="center"><a href="https://owlsec.org"><b>owlsec.org</b></a></p>
 
 ---
 
-> ⚠️ **AUTHORISED USE ONLY** — Use only on systems you own or have explicit written permission to test. Unauthorised use is illegal.
-
----
+> ⚠️ **OFFLINE & STRICTLY READ-ONLY.** OWebShell never modifies, quarantines
+> or executes the files it scans and makes **no network calls**. Scan only
+> content roots you are authorised to assess.
 
 ## 📌 Overview
 
+OWebShell is an offline scanner that finds **web shells and backdoors** planted
+in web content roots — PHP, ASP/ASPX, JSP/JSPX, Perl, Python and polyglot
+carrier files (an image or document with code appended). It reads bytes only:
+nothing is modified, moved or run.
 
-OWebShell is an offline web-shell and malicious-code detection tool that scans web directories for backdoors, obfuscated PHP/ASP/JSP payloads and suspicious functions. It applies signature and heuristic analysis, entropy scoring and known-pattern matching to flag likely shells without executing any code. It is intended for authorized incident response and server hardening.
+Detection stacks several independent signals. **Signature rules** (organised
+into packs) match known shell and sink patterns; a **sink** engine flags
+dangerous calls (`eval`, `system`, `passthru`, deserialisation, …); an
+**obfuscation / decode** engine walks layered `base64` / hex / rot13 / reverse /
+`chr()` encodings and re-scans what it recovers; **uploader** and **path**
+heuristics catch suspicious names and write-paths; **Shannon entropy** and
+code-**island** analysis spot packed or hidden payloads.
 
----
+Each file gets a weighted **malice score**, a **verdict** and the whole tree a
+**letter grade** and security **posture**. Findings carry **MITRE ATT&CK** tags
+(T1505.003, T1027, T1059 …) and remediation, support an **allowlist** and
+**baseline diffing** (to show only what changed since a known-good snapshot), and
+export to **TXT**, **Markdown**, **JSON**, **CSV** and **SARIF**.
+
+## 💭 Why I built this
+
+When a server gets popped, the web shell is usually one file in thousands, and it
+is often obfuscated specifically so a grep won't find it. I wanted a scanner I
+could point at a web root on a compromised box — read-only, no agent, no network
+— that decodes the obfuscation instead of giving up on it, scores each file so I
+know where to look first, and tells me in ATT&CK terms what each hit is, with a
+baseline mode so a second run only surfaces what's new.
 
 ## ✨ Features
 
+- **Languages** — PHP, ASP/ASPX, JSP/JSPX, Perl, Python + polyglot carriers
+- **Rule packs** — signatures, dangerous sinks, uploaders, config tampering
+- **Decode layers** — base64 / hex / rot13 / reverse / chr(), recursively re-scanned
+- **Heuristics** — entropy, code islands, path & uploader, carrier/embedded detection
+- **Scoring** — per-file malice score + verdict, tree-wide grade & posture
+- **Baseline** — snapshot & diff to surface only new or changed findings
+- **Allowlist** — suppress known-good files by hash
+- **MITRE ATT&CK** — technique tags + remediation on every finding
+- **Exports** — TXT, Markdown, JSON, CSV, SARIF
+- **Read-only** — never writes, quarantines or executes; fully offline
+- Interactive menu and full CLI, with a built-in demo corpus
 
-- Signature and heuristic scanning for PHP/ASP/JSP/Python web shells and backdoors
-- Detection of obfuscation (eval/base64/gzinflate chains) and dangerous function calls
-- Entropy scoring to surface packed or encoded payloads
-- Recursive directory walking with file-type filtering
-- Clear risk reporting with per-file findings and structured export
-- Offline, non-executing analysis with a built-in --demo self-test
+## 📥 Install
 
----
+```bash
+git clone https://github.com/owlsecx/OWebShell.git
+cd OWebShell
+pip install .           # installs the `OWebShell` command
+# or: python3 -m owebshell
+```
 
-## ⚙️ Requirements
-
-- **Linux**
-- **No Python installation needed** — runs as a standalone executable
-
----
+Pure standard library — no third-party dependencies.
 
 ## 🚀 Usage
 
 ```bash
-./OWebShell --path /var/www/html
-./OWebShell -p /var/www -q
-./OWebShell -p site/ --packs signatures,sinks
-./OWebShell -p site/ --packs -heuristics
-./OWebShell -p site/ --min-severity medium --fail-on high
-./OWebShell -p site/ --format sarif -o owebshell.sarif
-./OWebShell -p site/ --format md -o report.md
-./OWebShell -p site/ --allowlist known-good.json
-./OWebShell -p site/ --make-allowlist known-good.json
-./OWebShell -p site/ --save-baseline
-./OWebShell -p site/ --diff ~/OWebShell/baselines/x.json --fail-on-regression
-./OWebShell --list-rules
-./OWebShell --demo
-./OWebShell --help
+OWebShell                               # interactive menu
+OWebShell /var/www/html                  # scan a web root
+OWebShell /var/www/html --format sarif -o report.sarif
+OWebShell /var/www/html --min-severity high
+OWebShell --demo                         # run against the built-in demo corpus
+OWebShell --version
 ```
 
----
+## 🗂️ Project layout
+
+A Python package (`owebshell/`): `identity`, `colours`, `ui`, `config_store`,
+`severity`, `mitre`, `packs`, `rules`, `fileio`, `evidence`, `decode`,
+`matching`, `heuristics`, `allowlist`, `scoring`, `scanner`, `posture`,
+`baseline`, `spinner`, `render`, `exporters`, `output`, `demo`, `interactive`,
+`menu`, `cli` and `entry_point`.
 
 ## 📦 Part of OwlSec Toolkit
 
-This tool is part of the **OwlSec** suite — a collection of 275+ security and privacy tools.
-
-🔗 [owlsec.org](https://owlsec.org)
-
----
+275+ original security and privacy tools — [owlsec.org](https://owlsec.org).
 
 ## ©️ License
 
-© 2026 Owlsec LLC. All rights reserved — source will be published by 1 January 2027.
-
-*Tools are distributed as pre-built executables until their source is published, by 1 January 2027 at the latest.*
-
----
-
-## 🔍 Verification & Transparency
-
-This tool is a pre-built executable until its source is published. These files let you see exactly what is inside it,
-without the source:
-
-- [`SBOM.cdx.json`](SBOM.cdx.json) — CycloneDX inventory: SHA-256 of this
-  binary, bundled CPython version, and every bundled library with its exact
-  version and license. Feed it to Grype, Trivy or Dependency-Track to audit
-  our dependencies for CVEs yourself.
-- [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) — the full license text
-  of every third-party component, extracted from this binary.
-
-**No telemetry, no analytics, no licence check-in.** This tool does not phone
-home. Verify that claim yourself:
-
-```bash
-sudo strace -f -e trace=network ./OWebShell --help   # watch every network call
-firejail --net=none ./OWebShell --help               # deny the network entirely
-```
-
-Release signing, GPL compliance and vulnerability reporting:
-[**TRUST.md**](https://github.com/owlsecx/owl-os/blob/main/TRUST.md)
+© 2026 Khaled.s.Haddad / Owlsec LLC — [GNU GPL-3.0](LICENSE).
