@@ -93,7 +93,7 @@ def cli_main(argv: Optional[List[str]] = None) -> int:
     g.add_argument("--no-decode", action="store_true", help="disable static decode layers")
     g.add_argument("--depth", type=int, help="maximum decode depth (default 3)")
     f = parser.add_argument_group("filtering & gates")
-    f.add_argument("--min-severity", metavar="SEV", help="hide findings below SEV "
+    f.add_argument("--min-severity", metavar="SEV", help="hide findings below SEV, the grade stays "
                    "(critical|high|medium|low|info)")
     f.add_argument("--fail-on", metavar="SEV", help="exit 2 if any finding is ≥ SEV")
     f.add_argument("--fail-grade", metavar="G", help="exit 2 if posture grade is below G")
@@ -107,7 +107,7 @@ def cli_main(argv: Optional[List[str]] = None) -> int:
     b.add_argument("--fail-on-regression", action="store_true",
                    help="exit 3 if a new/modified file scores ≥25")
     o = parser.add_argument_group("output")
-    o.add_argument("--format", choices=list(EXPORTERS), help="report format (txt|md|json|csv|sarif)")
+    o.add_argument("--format", choices=list(EXPORTERS), help="report format (html|txt|md|json|csv|sarif)")
     o.add_argument("--json", action="store_true", help="shorthand for --format json")
     o.add_argument("-o", "--output", help="write report to file")
     o.add_argument("-q", "--quiet", action="store_true", help="summary only (no per-file detail)")

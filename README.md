@@ -1,23 +1,30 @@
 <h1 align="center">🦉 OWebShell</h1>
 
-<p align="center"><b>Web Shell & Backdoor Detector</b><br/>
+<p align="center"><b>Web Shell &amp; Backdoor Detector</b><br/>
 signatures · sinks · obfuscation · uploaders · entropy · islands · score · grade · baseline · SARIF</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000" alt="Platform Linux"/>
-  <img src="https://img.shields.io/badge/Category-OForensics-0a0a0a?style=flat-square&labelColor=b30000" alt="Category OForensics"/>
-  <img src="https://img.shields.io/badge/License-GPL--3.0--only-0a0a0a?style=flat-square&labelColor=b30000" alt="License GPL-3.0-only"/>
-  <img src="https://img.shields.io/badge/Python-3.8%2B-0a0a0a?style=flat-square&labelColor=b30000" alt="Python 3.8+"/>
-  <img src="https://img.shields.io/badge/Version-1.0-0a0a0a?style=flat-square&labelColor=b30000" alt="Version 1.0"/>
+  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Category-OForensics-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/License-GPL--3.0--only-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Python-3.8%2B-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/OwlSec-Toolkit-0a0a0a?style=flat-square&labelColor=b30000" alt="OwlSec Toolkit"/>
+  <img src="https://img.shields.io/badge/Version-2.0.0-0a0a0a?style=flat-square&labelColor=b30000"/>
 </p>
 
-<p align="center"><a href="https://owlsec.org"><b>owlsec.org</b></a></p>
+<p align="center">
+  <a href="https://github.com/owlsecx/OWebShell/releases/tag/v2.0.0"><b>⬇️ Download v2.0.0</b></a> ·
+  <a href="https://owlsec.org"><b>owlsec.org</b></a>
+</p>
 
 ---
 
-> ⚠️ **OFFLINE & STRICTLY READ-ONLY.** OWebShell never modifies, quarantines
+> ⚠️ **OFFLINE &amp; STRICTLY READ-ONLY.** OWebShell never modifies, quarantines
 > or executes the files it scans and makes **no network calls**. Scan only
 > content roots you are authorised to assess.
+
+> ⚠️ **AUTHORISED USE ONLY** — Use only on systems and data you own or have
+> explicit written permission to assess. Unauthorised use is illegal.
 
 ## 📌 Overview
 
@@ -57,11 +64,18 @@ baseline mode so a second run only surfaces what's new.
 - **Heuristics** — entropy, code islands, path & uploader, carrier/embedded detection
 - **Scoring** — per-file malice score + verdict, tree-wide grade & posture
 - **Baseline** — snapshot & diff to surface only new or changed findings
-- **Allowlist** — suppress known-good files by hash
+- **Allowlist** — known-good hashes, paths and rules; what it accepts stays listed
 - **MITRE ATT&CK** — technique tags + remediation on every finding
-- **Exports** — TXT, Markdown, JSON, CSV, SARIF
+- **Exports** — HTML, TXT, Markdown, JSON, CSV, SARIF
 - **Read-only** — never writes, quarantines or executes; fully offline
 - Interactive menu and full CLI, with a built-in demo corpus
+- **Clear results** — nothing scanned is an error, never a good grade; hidden findings still count in the grade
+
+## ⚙️ Requirements
+
+- **OS:** Linux (Debian / Owl OS / Ubuntu / Kali / Arch)
+- **Python:** 3.8+
+- **Dependencies:** Python standard library only (no external pip packages required)
 
 ## 📥 Install
 
@@ -78,33 +92,45 @@ Pure standard library — no third-party dependencies.
 
 ```bash
 OWebShell                               # interactive menu
-OWebShell /var/www/html                  # scan a web root
-OWebShell /var/www/html --format sarif -o report.sarif
-OWebShell /var/www/html --min-severity high
+OWebShell --path /var/www/html                  # scan a web root
+OWebShell --path /var/www/html --format sarif -o report.sarif
+OWebShell --path /var/www/html --min-severity high
 OWebShell --demo                         # run against the built-in demo corpus
 OWebShell --version
+OWebShell --path /var/www/html --format html -o report.html
+OWebShell --path /var/www/html --allowlist known-good.json
+OWebShell --path /var/www/html --save-baseline before.json
+OWebShell --path /var/www/html --diff before.json --fail-on-regression
 ```
 
 ## 🗂️ Project layout
 
 A Python package (`owebshell/`): `identity`, `colours`, `ui`, `config_store`,
 `severity`, `mitre`, `packs`, `rules`, `fileio`, `evidence`, `decode`,
-`matching`, `heuristics`, `allowlist`, `scoring`, `scanner`, `posture`,
+`matching`, `heuristics`, `htmlkit`, `html_report`, `interrupt`, `allowlist`, `scoring`, `scanner`, `posture`,
 `baseline`, `spinner`, `render`, `exporters`, `output`, `demo`, `interactive`,
 `menu`, `cli` and `entry_point`.
+
+---
 
 ## 🤝 Feedback and security
 
 Report suspected vulnerabilities privately to **team@owlsec.org**. See the [security policy](https://github.com/owlsecx/owl-os/blob/main/SECURITY.md).
 
-For non-security bugs and suggestions, [open an issue](https://github.com/owlsecx/OWebShell/issues).
+For non-security bugs and suggestions, [open an issue](https://github.com/owlsecx/OWebShell/issues). Pull requests are welcome.
 
-See [TRUST.md](https://github.com/owlsecx/owl-os/blob/main/TRUST.md) for release verification and licensing information.
+---
 
 ## 📦 Part of OwlSec Toolkit
 
 This tool is part of the [OwlSec collection](https://github.com/owlsecx/owl-os#tools) of 313 open-source tools. [Owl OS 1.0 Security Core](https://owlsec.org) includes 275+ original tools and 100+ industry-standard tools.
 
+🔗 [owlsec.org](https://owlsec.org)
+
+---
+
 ## ©️ License
 
-© 2026 Khaled.s.Haddad / Owlsec LLC — [GNU General Public License v3.0 only](LICENSE) (SPDX: `GPL-3.0-only`).
+© 2026 Khaled.s.Haddad / Owlsec LLC
+
+Released under the [GNU General Public License v3.0 only](LICENSE) (SPDX: `GPL-3.0-only`).

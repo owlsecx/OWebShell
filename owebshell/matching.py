@@ -25,6 +25,10 @@ def _is_commented(text: str, start: int, lang: str) -> bool:
     prefix = text[ls:start].lstrip()
     if lang in ("php", "aspx", "jsp"):
         return prefix.startswith("//") or prefix.startswith("*") or prefix.startswith("/*")
+    if lang == "perl":                           # documentation between =word and =cut
+        pod = text.rfind("\n=", 0, start) + 1     # 0 also when the file itself starts with one
+        if text[pod:pod + 1] == "=" and text[pod + 1:pod + 2].isalpha() and not text.startswith("cut", pod + 1):
+            return True
     if lang in ("perl", "py", "config"):
         return prefix.startswith("#")
     if lang == "asp":

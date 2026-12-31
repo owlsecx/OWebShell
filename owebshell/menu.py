@@ -18,7 +18,7 @@ _MENU_ITEMS = [
     ("7",  C.MAGENTA, "Baseline / Diff",     "snapshot hashes, detect new files"),
     ("8",  C.MAGENTA, "Allowlist",           "known-good hashes / globs / rules"),
     ("9",  C.MAGENTA, "Rule Browser",        "signature packs & ATT&CK tags"),
-    ("10", C.BLUE,    "Last Report",         "details & export (TXT/MD/JSON/CSV/SARIF)"),
+    ("10", C.BLUE,    "Last Report",         "details & export (HTML/TXT/MD/JSON/CSV)"),
     ("11", C.BLUE,    "Self-Test Demo",      "benign + malicious samples"),
     ("S",  C.YELLOW,  "Settings",            "size limit, packs, severity ..."),
     ("A",  C.YELLOW,  "About",               "version & scoring model"),
@@ -49,11 +49,7 @@ def main_menu() -> None:
             print(f"  {color('['+key+']', clr):<{14 if no_color() else 23}}{color(f'{label:<20}', C.WHITE)} {desc_s}")
         print()
         print(color("─" * min(terminal_width(), 70), C.CYAN))
-        try:
-            choice = input(color("[»] Select option: ", C.YELLOW)).strip().upper()
-        except EOFError:
-            print(color(f"\n  [✔] Goodbye! — {__website__}\n", C.GREEN))
-            sys.exit(0)
+        choice = input(color("[»] Select option: ", C.YELLOW)).strip().upper()
         if choice == "X":
             print(color(f"\n  [✔] Goodbye! — {__website__}\n", C.GREEN))
             sys.exit(0)
@@ -65,7 +61,8 @@ def main_menu() -> None:
             except KeyboardInterrupt:
                 warn("Operation cancelled.")
             except EOFError:
-                print()
+                print(color("\n\n  [!] End of input. Goodbye!\n", C.YELLOW))
+                return
             pause()
         else:
             err(f"Unknown option '{choice}'.")

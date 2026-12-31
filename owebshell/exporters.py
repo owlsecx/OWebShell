@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .html_report import report_to_html
 import csv
 import hashlib
 import io
@@ -41,6 +42,8 @@ def report_to_txt(rep: Dict[str, Any]) -> str:
     for c in p.get("caps", []):
         w(f"Cap         : {c}\n")
     w("\n")
+    for a in rep.get("accepted", []):
+        w(f"Accepted    : {a['path']}: {', '.join(a['rules'])} (allowlist, not counted)\n")
     for f in flagged_files(rep):
         w("-" * 72 + "\n")
         w(f"[{f['score']:>3}] {f['verdict'].upper():<10} {f['path']}"
@@ -85,6 +88,8 @@ def report_to_md(rep: Dict[str, Any]) -> str:
     L.append(f"- **Packs:** {', '.join(rep.get('packs', []))}")
     for c in p.get("caps", []):
         L.append(f"- ⚠️ {c}")
+    for a in rep.get("accepted", []):
+        L.append(f"- Accepted, not counted: `{_md_escape(a['path'])}` {', '.join(a['rules'])}")
     L.append("\n## Verdict summary\n")
     L.append("| Verdict | Files |\n|---|---|")
     for _, k, _ in VERDICTS:
@@ -198,6 +203,7 @@ def report_to_sarif(rep: Dict[str, Any]) -> str:
     return json.dumps(sarif, indent=2)
 
 EXPORTERS: Dict[str, Tuple[Any, str]] = {
+    "html":  (report_to_html, ".html"),
     "txt":   (report_to_txt, ".txt"),
     "md":    (report_to_md, ".md"),
     "json":  (report_to_json, ".json"),

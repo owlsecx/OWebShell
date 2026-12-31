@@ -72,7 +72,8 @@ def scan_bytes(data: bytes, lang: str, packs: set, decode: bool = True,
 
 def scan_file(path: Path, rel: str, packs: set, allow: Allowlist,
               neighbours_mtime: Optional[float] = None,
-              lang_override: Optional[str] = None) -> Dict[str, Any]:
+              lang_override: Optional[str] = None,
+              neighbours_ctime: Optional[float] = None) -> Dict[str, Any]:
     rec: Dict[str, Any] = {
         "path": rel, "abs": str(path), "lang": None, "size": 0, "sha256": None,
         "score": 0, "verdict": "clean", "findings": [], "metrics": {},
@@ -136,8 +137,9 @@ def scan_file(path: Path, rel: str, packs: set, allow: Allowlist,
         rec["note"] = (rec["note"] + "; " if rec["note"] else "") + "analysis error"
     findings.extend(f2)
     if "heuristics" in packs:
-        findings.extend(path_heuristics(path, rel, lang, st, neighbours_mtime))
+        findings.extend(path_heuristics(path, rel, lang, st, neighbours_mtime, neighbours_ctime))
     # allowlisted rule suppression
+    rec["accepted"] = sorted({f["rule"] for f in findings if allow.finding_allowed(f["rule"], rel)})
     findings = [f for f in findings if not allow.finding_allowed(f["rule"], rel)]
     # de-duplicate identical rule+line+layer
     seen = set()
@@ -195,11 +197,11 @@ def iter_targets(root: Path, excludes: List[str]) -> Iterable[Tuple[Path, str]]:
             rel = os.path.join(rel_dir, fn) if rel_dir else fn
             yield dp / fn, rel.replace(os.sep, "/")
 
-def _dir_median_mtimes(paths: List[Tuple[Path, str]]) -> Dict[str, float]:
+def _dir_median_times(paths: List[Tuple[Path, str]], field: str) -> Dict[str, float]:
     buckets: Dict[str, List[float]] = {}
     for p, rel in paths:
         try:
-            m = p.lstat().st_mtime
+            m = getattr(p.lstat(), field)
         except OSError:
             continue
         buckets.setdefault(os.path.dirname(rel), []).append(m)
@@ -228,7 +230,8 @@ def scan_tree(target: str, packs: Optional[set] = None, allow: Optional[Allowlis
     excludes = [e for e in str(CONFIG.get("exclude_dirs", "")).split(",") if e.strip()]
     all_ext = CONFIG.get("scan_all_ext", False) if include_all_ext is None else include_all_ext
     targets = list(iter_targets(root, excludes))
-    medians = _dir_median_mtimes(targets)
+    medians = _dir_median_times(targets, "st_mtime")
+    changed = _dir_median_times(targets, "st_ctime")
     total = len(targets)
     counts = Counter()
     for i, (p, rel) in enumerate(targets, 1):
@@ -259,7 +262,8 @@ def scan_tree(target: str, packs: Optional[set] = None, allow: Optional[Allowlis
                 progress(i, total, rel)
             except Exception:
                 pass
-        rec = scan_file(p, rel, packs, allow, medians.get(os.path.dirname(rel)), override)
+        rec = scan_file(p, rel, packs, allow, medians.get(os.path.dirname(rel)), override,
+                        changed.get(os.path.dirname(rel)))
         counts[rec["status"]] += 1
         if rec["status"] == "error":
             report["errors"].append(f"{rel}: {rec['note']}")
@@ -271,5 +275,9 @@ def scan_tree(target: str, packs: Optional[set] = None, allow: Optional[Allowlis
         "walked": total, "scanned": counts["scanned"], "allowed": counts["allowed"],
         "skipped": counts["skipped"], "errors": counts["error"], "ignored": counts["ignored"],
     }
+    report["accepted"] = [{"path": f["path"], "rules": f["accepted"]} for f in report["files"] if f.get("accepted")]
+    if not counts["scanned"] and not counts["allowed"]:
+        report["error"] = (f"nothing was scanned in {root}: no web script found"
+                           + (f", {counts['error']} file(s) could not be read" if counts["error"] else ""))
     report["posture"] = compute_posture(report)
     return report

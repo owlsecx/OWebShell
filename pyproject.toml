@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "owebshell"
-version = "1.0"
+version = "2.0.0"
 description = "Offline, read-only web shell & backdoor detector for web content roots (PHP/ASP/ASPX/JSP/JSPX/Perl/Python and polyglot carriers) — signature rules, dangerous-sink and obfuscation analysis, decode-layer walking, uploader/path heuristics, Shannon entropy and code islands, a weighted malice score with grade and posture, baseline diffing, an allowlist and MITRE ATT&CK tags; exports TXT / Markdown / JSON / CSV / SARIF"
 readme = "README.md"
 requires-python = ">=3.8"

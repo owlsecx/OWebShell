@@ -7,8 +7,8 @@ from .colours import C, color
 from .config_store import CONFIG
 from .mitre import MITRE
 from .packs import LANG_NAMES
-from .posture import compute_posture, grade_color
-from .scoring import VERDICTS, malice_score, verdict_color, verdict_for
+from .posture import grade_color
+from .scoring import VERDICTS, verdict_color
 from .severity import SEVERITIES, _SEV_COLOR, sev_at_least, sev_label
 from .ui import err, hint, ok, section, table, terminal_width
 
@@ -20,14 +20,11 @@ def score_bar(score: float, width: int = 20, invert: bool = False) -> str:
     return color("█" * filled, clr) + color("░" * (width - filled), C.DIM)
 
 def filter_findings(rep: Dict[str, Any], min_sev: str) -> None:
-    """Drop findings below min_sev in-place and recompute scores/posture."""
+    """Hide findings below min_sev; scores, verdicts and grade stay those of the whole scan."""
     for f in rep.get("files", []):
         f["findings"] = [x for x in f["findings"] if sev_at_least(x["severity"], min_sev)]
-        f["score"] = malice_score(f["findings"])
-        f["verdict"] = verdict_for(f["score"])
     rep["files"].sort(key=lambda r: (-r["score"], r["path"]))
     rep["min_severity"] = min_sev
-    rep["posture"] = compute_posture(rep)
 
 def flagged_files(rep: Dict[str, Any]) -> List[Dict[str, Any]]:
     return [f for f in rep.get("files", []) if f["findings"]]
@@ -57,6 +54,10 @@ def render_stats(rep: Dict[str, Any]) -> None:
     print(f"  │ Packs   : {', '.join(rep.get('packs', []))}")
     if rep.get("allowlist"):
         print(f"  │ Allow   : {rep['allowlist']}")
+    if rep.get("accepted"):
+        print(f"  │ Accepted: {sum(len(a['rules']) for a in rep['accepted'])} finding(s) by the allowlist, not counted")
+        for a in rep["accepted"][:10]:
+            print(color(f"  │   {a['path']}: {', '.join(a['rules'])}", C.DIM))
     print(f"  │ Elapsed : {rep.get('elapsed', 0)}s")
 
 def render_file_table(rep: Dict[str, Any], limit: int = 40) -> None:

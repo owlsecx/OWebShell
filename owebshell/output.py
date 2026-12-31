@@ -123,7 +123,7 @@ def offer_export(rep: Dict[str, Any], label: str = "") -> None:
     for i, k in enumerate(fmts, 1):
         print(f"  {color(f'[{i}]', C.GREEN)}  {k.upper()}")
     fmt = input(color("  [»] Format [1]: ", C.CYAN)).strip() or "1"
-    key = fmts[int(fmt) - 1] if fmt.isdigit() and 1 <= int(fmt) <= len(fmts) else "txt"
+    key = fmts[int(fmt) - 1] if fmt.isdigit() and 1 <= int(fmt) <= len(fmts) else "html"
     fn, ext = EXPORTERS[key]
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")
     base = f"owebshell-{label or _safe_name(rep.get('target', ''))}-{ts}"

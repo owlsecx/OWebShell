@@ -27,8 +27,12 @@ def hfind(rid: str, detail: str = "", line: int = 0, evidence: str = "",
     return make_finding(rid, sev or dsev, title, "heuristics", mitre, line=line,
                         evidence=evidence, detail=detail, fix=fix or FIX_OBF)
 
-def _line_is_obfuscated(ln: str) -> bool:
-    s = ln.strip()
+_ALPHABET = re.compile("ABCDEFGHIJKLMNOPQRSTUVWXYZ|abcdefghijklmnopqrstuvwxyz")
+
+def _line_is_obfuscated(ln: str, lang: str = "") -> bool:
+    s = _ALPHABET.sub("", ln.strip())            # a character list is not packed text
+    if lang in ("perl", "py") and s.startswith("#"):
+        return False
     if len(s) < 120:
         return False
     ws = sum(1 for ch in s if ch.isspace()) / len(s)
@@ -36,7 +40,7 @@ def _line_is_obfuscated(ln: str) -> bool:
     alnum = sum(1 for ch in s if ch.isalnum()) / len(s)
     return (ent > 5.0 and ws < 0.03) or (alnum > 0.92 and ws < 0.01 and len(s) > 300)
 
-def find_islands(text: str) -> Dict[str, Any]:
+def find_islands(text: str, lang: str = "") -> Dict[str, Any]:
     """Locate contiguous runs of obfuscated lines amid otherwise readable code.
 
     Returns {islands: [(start_line, end_line, chars)], obf_ratio, longest}.
@@ -45,7 +49,7 @@ def find_islands(text: str) -> Dict[str, Any]:
     single packed line is spliced into a legitimate CMS file.
     """
     lines = text.split("\n")
-    flags = [_line_is_obfuscated(l) for l in lines]
+    flags = [_line_is_obfuscated(l, lang) for l in lines]
     islands: List[Tuple[int, int, int]] = []
     i = 0
     while i < len(lines):
@@ -67,7 +71,8 @@ def find_islands(text: str) -> Dict[str, Any]:
     }
 
 def path_heuristics(path: Path, rel: str, lang: Optional[str], st: Optional[os.stat_result],
-                    neighbours_mtime: Optional[float]) -> List[Dict[str, Any]]:
+                    neighbours_mtime: Optional[float],
+                    neighbours_ctime: Optional[float] = None) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     name = path.name
     lname = name.lower()
@@ -80,15 +85,16 @@ def path_heuristics(path: Path, rel: str, lang: Optional[str], st: Optional[os.s
         if script_in and carrier_in:
             out.append(hfind("HEU-DOUBLEEXT", f"extensions: {''.join(exts)}", evidence=name,
                              fix="Rename/remove; configure the server to only map the final extension."))
+    module = path.suffix.lower() == ".pm"        # Perl modules are not served by a web server
     if lang in SCRIPT_LANGS:
-        if _UPLOAD_DIR_RE.search("/" + rel.replace(os.sep, "/").rsplit("/", 1)[0] + "/"):
+        if not module and _UPLOAD_DIR_RE.search("/" + rel.replace(os.sep, "/").rsplit("/", 1)[0] + "/"):
             out.append(hfind("HEU-UPLOADDIR", f"script located under {rel.rsplit('/', 1)[0] or '.'}",
                              evidence=rel, fix=FIX_UPLOAD))
         if any(seg.startswith(".") and seg not in (".", "..", ".well-known")
                for seg in rel.replace(os.sep, "/").split("/")):
             out.append(hfind("HEU-HIDDEN", "hidden path component", evidence=rel,
                              fix="Hidden scripts are rarely legitimate; verify against source control."))
-        if _SHELL_NAMES.match(lname):
+        if not module and _SHELL_NAMES.match(lname):
             out.append(hfind("HEU-NAME", "name matches web-shell naming list", evidence=name,
                              fix=FIX_REMOVE))
     if st is not None and lang in SCRIPT_LANGS:
@@ -102,9 +108,12 @@ def path_heuristics(path: Path, rel: str, lang: Optional[str], st: Optional[os.s
                              f"modified {age / 86400:.1f}d ago; directory median is "
                              f"{(time.time() - neighbours_mtime) / 86400:.0f}d old",
                              evidence=rel, fix="Compare with the vendor release or VCS history."))
-        if st.st_ctime - st.st_mtime > 180 * 86400:
+        # packages and archives keep old dates: only a file placed later than its neighbours counts
+        if (st.st_ctime - st.st_mtime > 180 * 86400 and neighbours_ctime
+                and st.st_ctime - neighbours_ctime > 86400):
             out.append(hfind("HEU-TIMESTOMP",
-                             f"ctime is {(st.st_ctime - st.st_mtime) / 86400:.0f} days after mtime",
+                             f"ctime is {(st.st_ctime - st.st_mtime) / 86400:.0f} days after mtime and "
+                             f"{(st.st_ctime - neighbours_ctime) / 86400:.0f} days after the rest of the directory",
                              evidence=rel,
                              fix="mtime may have been back-dated (touch -r); trust ctime and logs."))
     return out
@@ -143,7 +152,7 @@ def content_heuristics(data: bytes, text: str, lang: str, findings: List[Dict[st
     if lang in SCRIPT_LANGS and len(data) > 512 and ent >= thr:
         out.append(hfind("HEU-ENTROPY", f"entropy {ent:.2f} bits/byte (threshold {thr})",
                          sev="high" if ent >= thr + 0.4 else "medium"))
-    isl = find_islands(text)
+    isl = find_islands(text, lang)
     metrics["islands"] = len(isl["islands"])
     metrics["obf_ratio"] = round(isl["obf_ratio"], 3)
     if lang in SCRIPT_LANGS and isl["islands"]:
